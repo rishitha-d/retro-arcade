@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Retro Arcade</title>
+  <style>
+    body {
+      background: rgb(255, 253, 253);
+      color: lime;
+      font-family: 'Courier New', monospace;
+      text-align: center;
+      margin: 0; padding: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 40px;
+    }
+    .card {
+      background: #ffffff;
+      padding: 10px;
+      border: 2px solid lime;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .card:hover {
+      background-color: #ffffff;
+    }
+    .card img {
+      width: 100%;
+      height: auto;
+      border-radius: 5px;
+    }
+    iframe {
+      border: 3px solid lime;
+      border-radius: 10px;
+      width: 80vw;
+      height: 600px;
+      max-width: 900px;
+      display: none;
+    }
+    #gameTitle {
+      color: lime;
+      margin-bottom: 10px;
+      font-size: 1.5em;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Retro Arcade Games</h1>
+
+  <div class="grid" id="gameGrid"></div>
+
+  <h2 id="gameTitle"></h2>
+  <iframe id="gameFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+
+  <script>
+    const API_URL = 'http://localhost:5000/api/games';
+
+    async function loadGames() {
+      try {
+        const res = await fetch(API_URL);
+        const games = await res.json();
+
+        const grid = document.getElementById('gameGrid');
+        grid.innerHTML = '';
+
+        games.forEach(game => {
+          const card = document.createElement('div');
+          card.className = 'card';
+
+          // Play game on clicking anywhere on the card or just the button
+          card.innerHTML = `
+            <img src="${game.thumbnail}" alt="${game.title}" />
+            <h3>${game.title}</h3>
+            <p>Tags: ${game.tags || 'None'}</p>
+            <button>Play</button>
+          `;
+
+          // Play on button click
+          card.querySelector('button').addEventListener('click', e => {
+            e.stopPropagation();
+            playGame(game.embedurl, game.title);
+          });
+
+          // Optional: Play on clicking the whole card (except button)
+          card.addEventListener('click', () => {
+            playGame(game.embedurl, game.title);
+          });
+
+          grid.appendChild(card);
+        });
+      } catch (err) {
+        console.error('Failed to load games:', err);
+        document.getElementById('gameGrid').innerHTML = '<p style="color: red;">Failed to load games.</p>';
+      }
+    }
+
+    function playGame(url, title) {
+      const frame = document.getElementById('gameFrame');
+      const titleElement = document.getElementById('gameTitle');
+
+      frame.src = url;
+      frame.style.display = 'block';
+
+      titleElement.textContent = `Now Playing: ${title}`;
+      titleElement.style.display = 'block';
+
+      frame.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    loadGames();
+  </script>
+</body>
+</html>
